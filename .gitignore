@@ -1,0 +1,61 @@
+# Binaries
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Build artifacts
+/build/
+/dist/
+/out/
+/outputs/
+
+# Compiled binary files (if any)
+bsago
+BSAgo
+vcfSplitChr
+vcfMergeChr
+vcfPreProcess
+calculateIndex
+main
+simulateSig
+slidingWindow
+geneWindow
+annotateSig
+vcfRetrieveVcfSigGo
+vcfSlidingWindowsIndexConCurGo
+vcfGeneIndexConCurGo
+vcfDpSimSigConCurGo
+
+# Temporary files
+*.tmp
+*.temp
+*~
+
+# Log files
+*.log
+logs/
+log/
+
+# Editor and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+._*
+
+# Dependency directories (if using vendor mode)
+/vendor/
+
+# Test coverage
+coverage.out
+cover/
+
+# Configuration backups
+*.bak
+*.backup
+
