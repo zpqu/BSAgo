@@ -234,3 +234,23 @@ func TestReader_MissingChromLine(t *testing.T) {
         t.Errorf("unexpected error message: %v", err)
     }
 }
+
+// TestReader_EmptyFile tests opening an empty file.
+func TestReader_EmptyFile(t *testing.T) {
+    path, cleanup, err := setupTestFile("", false)
+    if err != nil {
+        t.Fatalf("setup empty file: %v", err)
+    }
+    defer cleanup()
+
+    reader, err := Open(path)
+    if err != nil {
+        t.Fatalf("Open: %v", err)
+    }
+
+    _, _, err = reader.ReadHeader()
+    if err == nil {
+        t.Error("expected error for empty file")
+    }
+}
+
