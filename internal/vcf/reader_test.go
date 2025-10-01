@@ -19,37 +19,59 @@ chr1	200	.	C	T,G	40	PASS	AF=0.2,0.8	GT:DP:AO	0/1:40,30,10:30,10	1/2:0,5,35:5,35	
 chr2	300	.	G	A	50	LOW_COV	AF=0.1	GT:DP	0/0:100	./.:.,.	0/1:40,30	1/1:0,50
 `
 
-// setupTestFile creates a temporary VCF file and returns its path.
-func setupTestFile(content string, compressed bool) (string, error) {
-	f, err := os.CreateTemp("", "test-*.vcf")
+// setupTestFile creates a temporary VCF file and returns its path 
+// and a cleanup function. If 'compressed' is true, saves as .vcf.gz.
+//
+// Usage in tests:
+//  path, cleanup, err := setupTestFile(content, true)
+//  if err != nil { t.Fatal(err) }
+//  defer cleanup()
+func setupTestFile(content string, compressed bool) (string, func(), error) {
+    // Pick suffix based on compression
+    pattern := "test-*.vcf"
+    if compressed {
+        pattern = "test-*.vcf.gz"
+    }
+
+	f, err := os.CreateTemp("", pattern)
 	if err != nil {
-		return "", err
+		return "", func() {}, err
 	}
-	defer f.Close()
 
 	var writer io.WriteCloser = f
 	if compressed {
-		gzw := gzip.NewWriter(f)
-		writer = gzw
-		defer gzw.Close()
+		writer = gzip.NewWriter(f)
 	}
 
+    // Write content
 	_, err = writer.Write([]byte(content))
 	if err != nil {
+        writer.Close()
 		os.Remove(f.Name())
-		return "", err
+		return "", func() {}, err
 	}
 
-	return f.Name(), nil
+    // Close writer (also closes f if compressed)
+    if err := writer.Close(); err != nil {
+        os.Remove(f.Name())
+        return "", func() {}, err
+    }
+
+    // Cleanup function: remove file when test is done
+    cleanup := func() {
+        os.Remove(f.Name())
+    }
+
+	return f.Name(), cleanup, nil
 }
 
 // TestOpen_ReadHeader tests reading header and title line.
 func TestOpen_ReadHeader(t *testing.T) {
-	path, err := setupTestFile(testVCF, false)
+	path, cleanup, err := setupTestFile(testVCF, false)
 	if err != nil {
 		t.Fatalf("setup test file: %v", err)
 	}
-	defer os.Remove(path)
+	defer cleanup()
 
 	reader, err := Open(path)
 	if err != nil {
@@ -82,3 +104,4 @@ func TestOpen_ReadHeader(t *testing.T) {
 		t.Error("sample name not parsed correctly")
 	}
 }
+
