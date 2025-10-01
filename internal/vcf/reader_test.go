@@ -210,3 +210,27 @@ func TestReader_EachWithError(t *testing.T) {
     }
 }
 
+// TestReader_MissingChromLine tests behavior when #CHROM is missing
+func TestReader_MissingChromLine(t *testing.T) {
+    content := `##fileformat=VCFv4.2
+##INFO=<ID=AF>
+`
+
+    path, cleanup, err := setupTestFile(content, false)
+    if err != nil {
+        t.Fatalf("setup test file: %v", err)
+    }
+    defer cleanup()
+
+    reader, err := Open(path)
+    if err != nil {
+        t.Fatalf("Open: %v", err)
+    }
+
+    _, _, err = reader.ReadHeader()
+    if err == nil {
+        t.Error("Expected error for missing #CHROM line")
+    } else if !strings.Contains(err.Error(), "missing #CHROM line") {
+        t.Errorf("unexpected error message: %v", err)
+    }
+}
