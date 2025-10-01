@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
-	//"strings"
+	"strings"
 	"testing"
 )
 
@@ -170,6 +170,43 @@ func TestReader_Each(t *testing.T) {
     }
     if count != 3 {
         t.Errorf("expected 3 variants, got %d", count)
+    }
+}
+
+// TestReader_EachWithError tests that Each stops early on error.
+func TestReader_EachWithError(t *testing.T) {
+    path, cleanup, err := setupTestFile(testVCF, false)
+    if err != nil {
+        t.Fatalf("setup test file: %v", err)
+    }
+    defer cleanup()
+
+    reader, err := Open(path)
+    if err != nil {
+        t.Fatalf("Open: %v", err)
+    }
+    defer reader.Close()
+
+    _, _, err = reader.ReadHeader()
+    if err != nil {
+        t.Fatalf("ReadHeader: %v", err)
+    }
+
+    count := 0
+    expectedErr := fmt.Errorf("intentional error")
+    err = reader.Each(func(fields []string) error {
+        count++
+        if count >= 2 {
+            return expectedErr
+        }
+        return nil
+    })
+
+    if !strings.Contains(err.Error(), expectedErr.Error()) {
+        t.Errorf("expected error %v, got %v", expectedErr, err)
+    }
+    if count != 2 {
+        t.Errorf("expected to stop at 2, but ran %d times", count)
     }
 }
 
