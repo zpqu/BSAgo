@@ -3,7 +3,7 @@ package vcf
 
 import (
 	"compress/gzip"
-	//"fmt"
+	"fmt"
 	"io"
 	"os"
 	//"strings"
@@ -103,5 +103,73 @@ func TestOpen_ReadHeader(t *testing.T) {
 	if title[9] != "parent_a" {
 		t.Error("sample name not parsed correctly")
 	}
+}
+
+// TestOpen_GzippedFile tests opening a .vcf.gz file.
+func TestOpen_GzippedFile(t *testing.T) {
+    path, cleanup, err := setupTestFile(testVCF, true)
+    if err != nil {
+        t.Fatalf("setup gzipped test file: %v", err)
+    }
+    defer cleanup()
+
+    reader, err := Open(path)
+    if err != nil {
+        t.Fatalf("Open .gz file: %v", err)
+    }
+    defer reader.Close()
+
+    headers, title, err := reader.ReadHeader()
+    if err != nil {
+        t.Fatalf("ReadHeader from .gz: %v", err)
+    }
+
+    if len(headers) == 0 {
+        t.Error("failed to read headers from gzipped file")
+    }
+    if len(title) == 0 {
+        t.Error("failed to read title from gzipped file")
+    }
+}
+
+// TestReader_Each tests iterating over variant lines.
+func TestReader_Each(t *testing.T) {
+    path, cleanup, err := setupTestFile(testVCF, false)
+    if err != nil {
+        t.Fatalf("setup test file: %v", err)
+    }
+    defer cleanup()
+
+    reader, err := Open(path)
+    if err != nil {
+        t.Fatalf("Open vcf file: %v", err)
+    }
+    defer reader.Close()
+
+    _, _, err = reader.ReadHeader()
+    if err != nil {
+        t.Fatalf("ReadHeader: %v", err)
+    }
+
+    count := 0
+    err = reader.Each(func(fields []string) error {
+        count++
+        if len(fields) < 9 {
+            return fmt.Errorf("line has fewer than 9 fields: %v", fields)
+        }
+        if count == 1 && fields[1] != "100" {
+            return fmt.Errorf("expected POS=100, got %s", fields[1])
+        }
+        if count == 2 && fields[4] != "T,G" {
+            return fmt.Errorf("expected ALT=T,G, got %s", fields[4])
+        }
+        return nil
+    })
+    if err != nil {
+        t.Errorf("Each returned error: %v", err)
+    }
+    if count != 3 {
+        t.Errorf("expected 3 variants, got %d", count)
+    }
 }
 
