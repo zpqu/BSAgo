@@ -1,6 +1,5 @@
 // Unit tests for the utility helper.
 package vcf
-
 import (
     "reflect"
     "testing"
@@ -23,8 +22,7 @@ func TestGetDepths(t *testing.T) {
             genos: []string{"0/0:.:.", "."},
             expected: []int{0, 0},
         },
-        {
-            name: "invalid DP numeric",
+        { name: "invalid DP numeric",
             genos: []string{"0/1:.:a,b"},
             expected: []int{0},
         },
@@ -85,6 +83,51 @@ func TestUpdateGenotypes(t *testing.T) {
                     t.Errorf("UpdateGenotypes(%q) = %q, want %q", 
                     tt.genos[i], got[i], tt.expected[i])
                 }
+            }
+        })
+    }
+}
+
+// Tests for UpdateInfoField
+func TestUpdateInfoField(t *testing.T) {
+    tests := []struct {
+        name string
+        info string
+        altIdx int
+        expected string
+    }{
+        {
+            name: "single value field unchanged",
+            info: "DP=10;AF=0.5",
+            altIdx: 1,
+            expected: "DP=10;AF=0.5",
+        },
+        {
+            name: "select second alt from AF",
+            info: "AF=0.1,0.9;DP=20",
+            altIdx: 1,
+            expected: "AF=0.9;DP=20",
+        },
+        {
+            name: "select first alt from multiple fields",
+            info: "AF=0.2,0.8;AC=1,5;AN=6",
+            altIdx: 0,
+            expected: "AF=0.2;AC=1;AN=6",
+        },
+        {
+            name: "non key=value field retained",
+            info: "AF=0.1,0.9;DB",
+            altIdx: 1,
+            expected: "AF=0.9;DB",
+        },
+    }
+
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            got := UpdateInfoField(tt.info, tt.altIdx)
+            if got != tt.expected {
+                t.Errorf("UpdateInfoField(%q, %d) = %q, want %q", 
+                tt.info, tt.altIdx, got, tt.expected)
             }
         })
     }
